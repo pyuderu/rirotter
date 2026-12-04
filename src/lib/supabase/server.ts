@@ -1,5 +1,7 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
+
+type CookieToSet = { name: string; value: string; options: CookieOptions };
 
 /** サーバー(RSC / Server Action / Route Handler)用 Supabase クライアント。anon key のみ使用。 */
 export async function createClient() {
@@ -13,7 +15,7 @@ export async function createClient() {
         getAll() {
           return cookieStore.getAll();
         },
-        setAll(list) {
+        setAll(list: CookieToSet[]) {
           try {
             list.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, options),
