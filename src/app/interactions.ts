@@ -69,26 +69,30 @@ export async function setFollow(targetId: string, on: boolean): Promise<ActionRe
 }
 
 /** ミュート/ブロックの追加・解除（クライアントからはフォーム or ボタン経由） */
-async function setRelation(table: "mutes" | "blocks", targetId: string, on: boolean) {
+async function setRelation(table: "mutes" | "blocks", targetId: string, on: boolean): Promise<ActionResult> {
   const { user } = await requireActiveUser();
   if (!UUID_RE.test(targetId) || targetId === user.id) return FAIL;
   const supabase = await createClient();
-  const cols =
-    table === "mutes"
-      ? { user_id: user.id, muted_id: targetId }
-      : { blocker_id: user.id, blocked_id: targetId };
 
-  if (on) {
-    const { error } = await supabase.from(table).insert(cols);
-    if (error && error.code !== "23505") return FAIL;
+  if (table === "mutes") {
+    if (on) {
+      const { error } = await supabase.from("mutes").insert({ user_id: user.id, muted_id: targetId });
+      if (error && error.code !== "23505") return FAIL;
+    } else {
+      const { error } = await supabase.from("mutes").delete().eq("user_id", user.id).eq("muted_id", targetId);
+      if (error) return FAIL;
+    }
   } else {
-    const key = table === "mutes" ? "user_id" : "blocker_id";
-    const other = table === "mutes" ? "muted_id" : "blocked_id";
-    const { error } = await supabase.from(table).delete().eq(key, user.id).eq(other, targetId);
-    if (error) return FAIL;
+    if (on) {
+      const { error } = await supabase.from("blocks").insert({ blocker_id: user.id, blocked_id: targetId });
+      if (error && error.code !== "23505") return FAIL;
+    } else {
+      const { error } = await supabase.from("blocks").delete().eq("blocker_id", user.id).eq("blocked_id", targetId);
+      if (error) return FAIL;
+    }
   }
   revalidatePath("/", "layout");
-  return { ok: true } as ActionResult;
+  return { ok: true };
 }
 
 export async function setMute(targetId: string, on: boolean) {
